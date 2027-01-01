@@ -58,9 +58,9 @@ task downloadDependencies(type: Exec) {
 
         // Download all *.jar dependencies & verify their sha256 checksums.
         def filesToDownload = [
-            ["url": "https://github.com/yakidango-official/libmpv-android-video-build/releases/download/20270101/default-arm64-v8a.jar", "sha256": "ded93f6af4daa5c913b2122c87a74fe22d348f84529d51d1f4d688e64043d1fd", "destination": file("$buildDir/20270101/default-arm64-v8a.jar")],
-            ["url": "https://github.com/yakidango-official/libmpv-android-video-build/releases/download/20270101/default-armeabi-v7a.jar", "sha256": "86c14b75a192d2d432e410b92f33ebce0912cdd837fb8d272438ce6fe60c4eb5", "destination": file("$buildDir/20270101/default-armeabi-v7a.jar")],
-            ["url": "https://github.com/yakidango-official/libmpv-android-video-build/releases/download/20270101/default-x86_64.jar", "sha256": "07c3da95272e33eb989af8b0bdc577c68337bf5c22cf56fb7294bb0eb6a962fe", "destination": file("$buildDir/20270101/default-x86_64.jar")],
+            ["url": "https://github.com/yakidango-official/libmpv-android-video-build/releases/download/20270101-2/default-arm64-v8a.jar", "sha256": "70bf0aaceb03ca03f1d65681ea36d9207bab0d59de02b4db03347364f38d8310", "destination": file("$buildDir/20270101-2/default-arm64-v8a.jar")],
+            ["url": "https://github.com/yakidango-official/libmpv-android-video-build/releases/download/20270101-2/default-armeabi-v7a.jar", "sha256": "de56025129539f263a3eb92ccb1b33ebe13c79cd0318b6108cbee18fc74db97c", "destination": file("$buildDir/20270101-2/default-armeabi-v7a.jar")],
+            ["url": "https://github.com/yakidango-official/libmpv-android-video-build/releases/download/20270101-2/default-x86_64.jar", "sha256": "53820d8f2b455b0eb3256317125d846420cab7d7becb966fc9910c237e8e5dd9", "destination": file("$buildDir/20270101-2/default-x86_64.jar")],
         ]
 
         filesToDownload.each { fileInfo ->
