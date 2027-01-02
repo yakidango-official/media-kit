@@ -12,6 +12,9 @@ option(MEDIA_KIT_LIBS_AVAILABLE "package:media_kit libraries are available." ON)
 # This is the public option enabling dynamic linking on request of applications.
 option(MIMALLOC_USE_STATIC_LIBS "Whether to prefer linking to mimalloc statically" ON)
 
+# This is the public option for applications that are packaged together with a system.
+option(LIBMPV_USE_SYSTEM_LIBS "Whether to use the libmpv of the system instead of the pre-built one" OFF)
+
 set(PROJECT_NAME "media_kit_libs_linux")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
@@ -120,6 +123,54 @@ endif()
 unset(MIMALLOC_USE_STATIC_LIBS CACHE)
 
 # ------------------------------------------------------------------------------
+if(NOT LIBMPV_USE_SYSTEM_LIBS)
+  if(FLUTTER_TARGET_PLATFORM STREQUAL "linux-arm64" OR (NOT FLUTTER_TARGET_PLATFORM AND CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64"))
+    set(LIBMPV "libmpv-linux-aarch64.tar.xz")
+    set(LIBMPV_SHA256 "9337280ab72a43927035bdcb63c6472dc8f2fea4386e458d5163d64f3089e033")
+  else()
+    set(LIBMPV "libmpv-linux-x86_64.tar.xz")
+    set(LIBMPV_SHA256 "aa3a9dfa9fbc5b187f0acfa1cb822a502988d0ccd8f76f3dfbd8414481c98198")
+  endif()
+
+  # libmpv archive containing the pre-built shared library & headers.
+  set(LIBMPV_URL "https://github.com/yakidango-official/libmpv-desktop-build/releases/download/20270102/${LIBMPV}")
+  set(LIBMPV_ARCHIVE "${CMAKE_BINARY_DIR}/${LIBMPV}")
+  set(LIBMPV_SRC "${CMAKE_BINARY_DIR}/libmpv")
+
+  # Downloads only what is not there yet.
+  file(DOWNLOAD "${LIBMPV_URL}" "${LIBMPV_ARCHIVE}" EXPECTED_HASH "SHA256=${LIBMPV_SHA256}")
+
+  set(LIBMPV_EXTRACTED "")
+  if(EXISTS "${LIBMPV_SRC}/SHA256")
+    file(READ "${LIBMPV_SRC}/SHA256" LIBMPV_EXTRACTED)
+  endif()
+  if(NOT LIBMPV_EXTRACTED STREQUAL LIBMPV_SHA256)
+    message(STATUS "Extracting ${LIBMPV}...")
+    file(REMOVE_RECURSE "${LIBMPV_SRC}")
+    file(MAKE_DIRECTORY "${LIBMPV_SRC}")
+    execute_process(
+      COMMAND "${CMAKE_COMMAND}" -E tar xf "${LIBMPV_ARCHIVE}"
+      WORKING_DIRECTORY "${LIBMPV_SRC}"
+      RESULT_VARIABLE LIBMPV_RESULT
+    )
+    if(NOT LIBMPV_RESULT EQUAL 0)
+      message(FATAL_ERROR "${LIBMPV_ARCHIVE} could not be extracted.")
+    endif()
+    file(WRITE "${LIBMPV_SRC}/SHA256" "${LIBMPV_SHA256}")
+  endif()
+
+  # The other packages look for libmpv with pkg-config. What an earlier build found is not valid any more.
+  set(ENV{PKG_CONFIG_PATH} "${LIBMPV_SRC}/lib/pkgconfig:$ENV{PKG_CONFIG_PATH}")
+  unset(__pkg_config_checked_mpv CACHE)
+  unset(pkgcfg_lib_mpv_mpv CACHE)
+
+  # Their libraries are next to it in the bundle.
+  set(CMAKE_BUILD_RPATH "$ORIGIN" PARENT_SCOPE)
+
+  set(LIBMPV_BUNDLED_LIBRARIES "${LIBMPV_SRC}/lib/libmpv.so")
+endif()
+
+# ------------------------------------------------------------------------------
 set(PLUGIN_NAME "media_kit_libs_linux_plugin")
 
 add_library(
@@ -138,8 +189,13 @@ target_include_directories(
 
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter)
 
+if(NOT LIBMPV_USE_SYSTEM_LIBS)
+  # The libraries libmpv needs belong to the system that runs the application, not to the one that builds it.
+  target_link_options(${PLUGIN_NAME} INTERFACE "LINKER:--allow-shlib-undefined")
+endif()
+
 set(
   media_kit_libs_linux_bundled_libraries
-  ""
+  "${LIBMPV_BUNDLED_LIBRARIES}"
   PARENT_SCOPE
 )
