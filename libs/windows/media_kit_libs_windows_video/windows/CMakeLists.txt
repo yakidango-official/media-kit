@@ -64,11 +64,11 @@ function(check_directory_exists_and_not_empty dir result_var)
 endfunction()
 
 # libmpv archive containing the pre-built shared libraries & headers.
-set(LIBMPV "mpv-dev-x86_64-20230924-git-652a1dd.7z")
+set(LIBMPV "libmpv-windows-x86_64.7z")
 
 # Download URL & MD5 hash of the libmpv archive.
-set(LIBMPV_URL "https://github.com/media-kit/libmpv-win32-video-build/releases/download/2023-09-24/${LIBMPV}")
-set(LIBMPV_MD5 "a832ef24b3a6ff97cd2560b5b9d04cd8")
+set(LIBMPV_URL "https://github.com/yakidango-official/libmpv-desktop-build/releases/download/20270102/${LIBMPV}")
+set(LIBMPV_MD5 "3ab76b0a8d2784082e4f095d2fc8cffb")
 
 # Download location of the libmpv archive.
 set(LIBMPV_ARCHIVE "${CMAKE_BINARY_DIR}/${LIBMPV}")
@@ -79,6 +79,16 @@ download_and_verify(
   ${LIBMPV_MD5}
   ${LIBMPV_ARCHIVE}
 )
+
+# A build folder may still have another version in it.
+set(LIBMPV_SRC_MD5 "")
+if(EXISTS "${LIBMPV_SRC}.md5")
+  file(READ "${LIBMPV_SRC}.md5" LIBMPV_SRC_MD5)
+endif()
+if(NOT LIBMPV_SRC_MD5 STREQUAL LIBMPV_MD5)
+  file(REMOVE_RECURSE "${LIBMPV_SRC}")
+  file(WRITE "${LIBMPV_SRC}.md5" "${LIBMPV_MD5}")
+endif()
 
 check_directory_exists_and_not_empty(${LIBMPV_SRC} LIBMPV_SRC_VALID)
 
